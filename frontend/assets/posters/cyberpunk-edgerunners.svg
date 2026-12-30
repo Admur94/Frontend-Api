@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" width="600" height="900">
+  <defs>
+    <linearGradient id="bg-cyberpunk-edgerunners" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1b1703"/>
+      <stop offset="52%" stop-color="#111827"/>
+      <stop offset="100%" stop-color="#07070d"/>
+    </linearGradient>
+    <radialGradient id="glow-cyberpunk-edgerunners" cx="50%" cy="42%" r="48%">
+      <stop offset="0%" stop-color="#facc15" stop-opacity="0.42"/>
+      <stop offset="65%" stop-color="#ec4899" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="vignette-cyberpunk-edgerunners" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#05060a" stop-opacity="0.55"/>
+      <stop offset="22%" stop-color="#05060a" stop-opacity="0.0"/>
+      <stop offset="66%" stop-color="#05060a" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#05060a" stop-opacity="0.96"/>
+    </linearGradient>
+    <filter id="blur-cyberpunk-edgerunners" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+  </defs>
+
+  <rect width="600" height="900" fill="url(#bg-cyberpunk-edgerunners)"/>
+  <rect width="600" height="900" fill="url(#glow-cyberpunk-edgerunners)"/>
+
+  <!-- Subtelna ramka kolekcjonerska -->
+  <rect x="22" y="22" width="556" height="856" rx="8" fill="none" stroke="#facc15" stroke-opacity="0.24" stroke-width="1.5"/>
+
+  <!-- Główna ilustracja tematyczna -->
+  <g>
+    
+        <!-- Ogromny księżyc nad Night City -->
+        <circle cx="300" cy="275" r="138" fill="#fef08a" opacity="0.92"/>
+        <circle cx="332" cy="245" r="24" fill="#fde047" opacity="0.55"/>
+        <circle cx="255" cy="305" r="18" fill="#fde047" opacity="0.45"/>
+        <!-- Neonowy pierścień glitch -->
+        <rect x="95" y="258" width="410" height="7" fill="#ec4899" opacity="0.85"/>
+        <rect x="140" y="272" width="290" height="4" fill="#22d3ee" opacity="0.85"/>
+        <!-- Wieżowce Megabuildings Night City -->
+        <rect x="70" y="420" width="78" height="290" fill="#090d16" stroke="#22d3ee" stroke-opacity="0.4"/>
+        <rect x="162" y="365" width="92" height="345" fill="#0b0f1c" stroke="#ec4899" stroke-opacity="0.5"/>
+        <rect x="348" y="380" width="88" height="330" fill="#0b0f1c" stroke="#facc15" stroke-opacity="0.45"/>
+        <rect x="452" y="445" width="75" height="265" fill="#090d16" stroke="#22d3ee" stroke-opacity="0.4"/>
+        <polygon points="245,710 282,470 318,470 355,710" fill="#facc15" opacity="0.18"/>
+        <!-- Neonowe linie okien -->
+        <g stroke="#22d3ee" stroke-width="2" opacity="0.65">
+          <line x1="180" y1="400" x2="236" y2="400"/><line x1="180" y1="425" x2="236" y2="425"/>
+          <line x1="180" y1="450" x2="236" y2="450"/><line x1="366" y1="420" x2="418" y2="420"/>
+          <line x1="366" y1="445" x2="418" y2="445"/>
+        </g>
+        
+  </g>
+
+  <!-- Winieta kinowa -->
+  <rect width="600" height="900" fill="url(#vignette-cyberpunk-edgerunners)"/>
+
+  <!-- Górny pasek metadanych -->
+  <text x="300" y="64" text-anchor="middle" fill="#facc15" font-family="'Segoe UI', 'Inter', system-ui, sans-serif" font-size="13" font-weight="700" letter-spacing="5">ANIME SERIES • CD PROJEKT RED • 2022</text>
+  <line x1="215" y1="80" x2="385" y2="80" stroke="#facc15" stroke-opacity="0.4" stroke-width="1"/>
+
+  <!-- Dolna typografia plakatu -->
+  <text x="300" y="758" text-anchor="middle" fill="#f8fafc" font-family="'Segoe UI', 'Inter', system-ui, sans-serif" font-size="29" font-weight="800" letter-spacing="2">CYBERPUNK: EDGERUNNERS</text>
+  <text x="300" y="792" text-anchor="middle" fill="#facc15" font-family="'Segoe UI', 'Inter', system-ui, sans-serif" font-size="15" font-weight="600" letter-spacing="3">NIGHT CITY LEGENDS</text>
+  <line x1="160" y1="814" x2="440" y2="814" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1"/>
+  <text x="300" y="842" text-anchor="middle" fill="#94a3b8" font-family="'Segoe UI', 'Inter', system-ui, sans-serif" font-size="13" font-weight="500" letter-spacing="2.5">REŻ. HIROYUKI IMAISHI</text>
+</svg>

@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CineWave — Katalog Filmów, Seriali i Recenzji (API + Frontend)</title>
+  <meta
+    name="description"
+    content="CineWave — dwuwarstwowa platforma streamingowo-recenzencka w stylu Netflix i Filmweb. Projekt Zespołu 2: Adam Muras (93289) & Piotr Misiak (127054)."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+</head>
+<body>
+  <!-- Ambientowe światło tła dopasowane do aktualnej produkcji w Hero -->
+  <div id="ambient-backdrop" class="ambient-backdrop" aria-hidden="true"></div>
+
+  <!-- ======================== NAWIGACJA GŁÓWNA ======================== -->
+  <header class="navbar" id="main-navbar">
+    <div class="container navbar-inner">
+      <div class="navbar-left">
+        <a href="#discover" class="brand-logo" id="brand-home-link" aria-label="Strona główna CineWave">
+          <span class="brand-icon">▶</span>
+          <span class="brand-text">Cine<span class="brand-accent">Wave</span></span>
+        </a>
+
+        <nav class="nav-links" aria-label="Główna nawigacja katalogu">
+          <button type="button" class="nav-tab active" data-view="discover">Odkrywaj</button>
+          <button type="button" class="nav-tab" data-view="movies">Filmy</button>
+          <button type="button" class="nav-tab" data-view="series">Seriale</button>
+          <button type="button" class="nav-tab" data-view="ranking">
+            <span class="gold-star">★</span> Ranking TOP
+          </button>
+          <button type="button" class="nav-tab" data-view="watchlist">
+            Moja lista
+            <span id="nav-watchlist-count" class="nav-badge">0</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="navbar-right">
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+          </svg>
+          <input
+            type="search"
+            id="search-input"
+            placeholder="Szukaj tytułu, reżysera, aktora..."
+            autocomplete="off"
+            aria-label="Szukaj w katalogu"
+          />
+        </div>
+
+        <button type="button" id="open-add-modal-btn" class="btn btn-primary">
+          <span class="btn-plus">+</span> Dodaj tytuł
+        </button>
+
+        <button
+          type="button"
+          id="open-api-monitor-btn"
+          class="api-status-pill"
+          title="Kliknij, aby otworzyć Monitor Komunikacji HTTP (GET / POST) i architekturę Sem. IV"
+        >
+          <span id="api-status-dot" class="status-dot checking"></span>
+          <span id="api-status-label">Łączenie z API...</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================== GŁÓWNA ZAWARTOŚĆ ======================== -->
+  <main id="app-main">
+    <!-- Baner statusu połączenia / wybudzania chmurowego API Render.com -->
+    <section id="api-offline-banner" class="container api-offline-banner hidden" role="alert">
+      <div id="offline-banner-box" class="offline-banner-content">
+        <div>
+          <h3 id="offline-banner-title">Brak połączenia z warstwą Backend API</h3>
+          <p id="offline-banner-desc">
+            Uruchom serwer FastAPI skryptem <code>start_project.bat</code> lub sprawdź adres chmurowego API.
+          </p>
+        </div>
+        <div class="offline-banner-actions">
+          <button type="button" id="set-api-url-btn" class="btn btn-ghost btn-sm">⚙ Adres API</button>
+          <button type="button" id="retry-api-btn" class="btn btn-primary">Połącz ponownie</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- HERO BANNER (Styl Netflix + Ocena Filmweb) -->
+    <section id="hero-section" class="hero-section">
+      <div class="container hero-container" id="hero-content">
+        <!-- Renderowane dynamicznie przez renderHero.js na podstawie GET /api/v1/productions -->
+        <div class="hero-skeleton">
+          <div class="skeleton-line w-30"></div>
+          <div class="skeleton-line w-70 h-lg"></div>
+          <div class="skeleton-line w-90"></div>
+          <div class="skeleton-line w-60"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PASEK STATYSTYK PLATFORMY (GET /api/v1/stats) -->
+    <section id="stats-strip-section" class="container stats-strip" aria-label="Statystyki katalogu z API">
+      <div class="stat-card">
+        <span class="stat-label">Katalog produkcji</span>
+        <strong class="stat-value" id="stat-total-productions">--</strong>
+        <span class="stat-sub" id="stat-split-productions">Filmy i seriale z API</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Średnia ocen społeczności</span>
+        <strong class="stat-value gold-text" id="stat-avg-rating">--</strong>
+        <span class="stat-sub">Skala recenzencka 1–10 ★</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Recenzje i głosy</span>
+        <strong class="stat-value" id="stat-total-reviews">--</strong>
+        <span class="stat-sub" id="stat-total-votes">Aktywne opinie widzów</span>
+      </div>
+      <div class="stat-card clickable-stat" id="stat-api-requests-card" title="Kliknij, aby zobaczyć logi HTTP GET/POST">
+        <span class="stat-label">Komunikacja z FastAPI</span>
+        <strong class="stat-value emerald-text" id="stat-api-calls">0 zapytań</strong>
+        <span class="stat-sub">Podgląd HTTP GET &amp; POST →</span>
+      </div>
+    </section>
+
+    <!-- WIDOK RANKINGU TOP (Styl Filmweb TOP) -->
+    <section id="ranking-view" class="container ranking-section hidden">
+      <div class="section-header">
+        <div>
+          <span class="eyebrow-badge gold">★ RANKING SPOŁECZNOŚCI CINEWAVE</span>
+          <h2 class="section-title">Najwyżej oceniane produkcje</h2>
+          <p class="section-subtitle">
+            Ranking wyliczany na żywo przez warstwę API na podstawie średniej ważonej głosów i recenzji użytkowników.
+          </p>
+        </div>
+        <div class="segmented-control" id="ranking-type-switch">
+          <button type="button" class="segment-btn active" data-rank-type="all">Wszystkie TOP 10</button>
+          <button type="button" class="segment-btn" data-rank-type="movie">TOP Filmy</button>
+          <button type="button" class="segment-btn" data-rank-type="series">TOP Seriale</button>
+        </div>
+      </div>
+      <div id="ranking-list" class="ranking-list"></div>
+    </section>
+
+    <!-- GŁÓWNY KATALOG I FILTRY GATUNKÓW -->
+    <section id="catalog-view" class="container catalog-section">
+      <div class="catalog-toolbar">
+        <div class="catalog-heading-group">
+          <h2 id="catalog-title" class="section-title">Odkrywaj katalog</h2>
+          <span id="catalog-results-count" class="results-pill">Ładowanie...</span>
+        </div>
+
+        <div class="toolbar-controls">
+          <label class="sort-control" for="sort-select">
+            <span>Sortuj:</span>
+            <select id="sort-select">
+              <option value="rating_desc">Najwyżej oceniane (★)</option>
+              <option value="popularity_desc">Najpopularniejsze (głosy)</option>
+              <option value="year_desc">Najnowsze premiery</option>
+              <option value="title_asc">Alfabetycznie (A–Z)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <!-- Pigułki gatunków pobierane dynamicznie z GET /api/v1/genres -->
+      <div id="genre-chips" class="genre-chips" role="tablist" aria-label="Filtruj po gatunku"></div>
+
+      <!-- Siatka kart plakatów -->
+      <div id="productions-grid" class="productions-grid"></div>
+    </section>
+  </main>
+
+  <!-- ======================== STOPKA ZESPOŁU 2 ======================== -->
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand-col">
+        <div class="brand-logo">
+          <span class="brand-icon">▶</span>
+          <span class="brand-text">Cine<span class="brand-accent">Wave</span></span>
+        </div>
+        <p class="footer-desc">
+          Dwuwarstwowy system internetowy (REST API + Frontend) łączący katalog streamingowy w stylu Netflix
+          ze społecznościowym systemem ocen i recenzji inspirowanym serwisem Filmweb.
+        </p>
+        <div class="tech-badges">
+          <span class="tech-pill">Python FastAPI</span>
+          <span class="tech-pill">Pydantic v2</span>
+          <span class="tech-pill">Repository Pattern</span>
+          <span class="tech-pill">HTML5 / CSS3 / ES6 Modules</span>
+          <span class="tech-pill">Semestr IV Ready (SQL + JWT + Admin)</span>
+        </div>
+      </div>
+
+      <div class="footer-team-col">
+        <h4>Zespół projektowy — Zespół 2</h4>
+        <p class="course-label">inż. zaoczne, sem. III, gr. 4 • Technologie internetowe</p>
+        <ul class="team-list">
+          <li>
+            <div class="member-badge">FE</div>
+            <div>
+              <strong>Adam Muras</strong> <span class="index-tag">nr indeksu: 93289</span>
+              <p>Warstwa Frontend: architektura UI/UX, moduły JS ES6+, integracja z REST API</p>
+            </div>
+          </li>
+          <li>
+            <div class="member-badge api">API</div>
+            <div>
+              <strong>Piotr Misiak</strong> <span class="index-tag">nr indeksu: 127054</span>
+              <p>Warstwa Backend: FastAPI, endpointy HTTP GET/POST, walidacja i wzorzec Repository</p>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <div class="footer-links-col">
+        <h4>Narzędzia i Architektura</h4>
+        <ul class="footer-action-links">
+          <li>
+            <button type="button" class="link-btn" id="footer-open-roadmap-btn">
+              Architektura i plan na IV semestr (SQL / Auth / Admin)
+            </button>
+          </li>
+          <li>
+            <button type="button" class="link-btn" id="footer-open-monitor-btn">
+              Monitor zapytań HTTP GET &amp; POST na żywo
+            </button>
+          </li>
+          <li>
+            <a id="footer-swagger-link" href="http://127.0.0.1:8000/docs" target="_blank" rel="noopener noreferrer">
+              Dokumentacja OpenAPI / Swagger UI (<code>/docs</code>) ↗
+            </a>
+          </li>
+          <li>
+            <a id="footer-health-link" href="http://127.0.0.1:8000/api/v1/health" target="_blank" rel="noopener noreferrer">
+              Endpoint diagnostyczny JSON (<code>/api/v1/health</code>) ↗
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ======================== MODAL 1: SZCZEGÓŁY PRODUKCJI + RECENZJE (GET + POST) ======================== -->
+  <div id="details-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="details-modal-title">
+    <div class="modal-window modal-xl">
+      <button type="button" class="modal-close-btn" data-close-modal="details-modal" aria-label="Zamknij okno">✕</button>
+      <div id="details-modal-body" class="details-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ======================== MODAL 2: DODAJ NOWĄ PRODUKCJĘ (HTTP POST) ======================== -->
+  <div id="add-production-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="add-modal-heading">
+    <div class="modal-window modal-lg">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow-badge crimson">HTTP POST /api/v1/productions</span>
+          <h3 id="add-modal-heading">Dodaj nowy film lub serial do katalogu</h3>
+        </div>
+        <div class="modal-header-actions">
+          <button type="button" id="fill-demo-production-btn" class="btn btn-ghost btn-sm">
+            ⚡ Wypełnij przykładem
+          </button>
+          <button type="button" class="modal-close-btn static" data-close-modal="add-production-modal" aria-label="Zamknij">✕</button>
+        </div>
+      </div>
+
+      <div class="add-modal-grid">
+        <form id="add-production-form" class="production-form">
+          <div class="form-row two-cols">
+            <div class="form-group">
+              <label for="prod-title">Tytuł polski *</label>
+              <input type="text" id="prod-title" name="title" required maxlength="140" placeholder="np. Wiedźmin: Zmora Wilka" />
+            </div>
+            <div class="form-group">
+              <label for="prod-original-title">Tytuł oryginalny *</label>
+              <input type="text" id="prod-original-title" name="original_title" required maxlength="140" placeholder="np. The Witcher: Nightmare of the Wolf" />
+            </div>
+          </div>
+
+          <div class="form-row four-cols">
+            <div class="form-group">
+              <label for="prod-type">Typ *</label>
+              <select id="prod-type" name="media_type" required>
+                <option value="movie">Film</option>
+                <option value="series">Serial</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="prod-year">Rok premiery *</label>
+              <input type="number" id="prod-year" name="year" required min="1895" max="2035" value="2025" />
+            </div>
+            <div class="form-group">
+              <label for="prod-age">Kategoria wiekowa</label>
+              <select id="prod-age" name="age_rating">
+                <option value="7+">7+</option>
+                <option value="13+">13+</option>
+                <option value="16+" selected>16+</option>
+                <option value="18+">18+</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="prod-rating">Ocena startowa (1–10)</label>
+              <input type="number" id="prod-rating" name="initial_rating" min="1" max="10" step="0.1" value="8.4" required />
+            </div>
+          </div>
+
+          <div class="form-row three-cols">
+            <div class="form-group">
+              <label for="prod-director">Reżyser / Twórca *</label>
+              <input type="text" id="prod-director" name="director" required maxlength="120" placeholder="np. Denis Villeneuve" />
+            </div>
+            <div class="form-group">
+              <label for="prod-duration">Czas trwania / Sezony *</label>
+              <input type="text" id="prod-duration" name="duration" required maxlength="60" placeholder="np. 2 godz. 18 min" />
+            </div>
+            <div class="form-group">
+              <label for="prod-country">Kraj produkcji *</label>
+              <input type="text" id="prod-country" name="country" required maxlength="80" value="Polska / USA" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Gatunki (wybierz min. 1) *</label>
+            <div id="form-genre-picker" class="form-genre-picker"></div>
+          </div>
+
+          <div class="form-row two-cols">
+            <div class="form-group">
+              <label for="prod-cast">Obsada (oddziel przecinkami)</label>
+              <input type="text" id="prod-cast" name="cast" placeholder="np. Tomasz Kot, Joanna Kulig, Borys Szyc" />
+            </div>
+            <div class="form-group">
+              <label for="prod-poster">URL plakatu (opcjonalnie — pusty wygeneruje plakat)</label>
+              <input type="text" id="prod-poster" name="poster_url" placeholder="https://... lub zostaw puste" />
+            </div>
+          </div>
+
+          <div class="form-row two-cols">
+            <div class="form-group">
+              <label for="prod-quote">Hasło promocyjne / Cytat</label>
+              <input type="text" id="prod-quote" name="trailer_quote" maxlength="220" placeholder="Krótki tagline wyświetlany na karcie i w Hero..." />
+            </div>
+            <div class="form-group">
+              <label for="prod-accent">Kolor światła przewodniego</label>
+              <div class="accent-picker-row">
+                <input type="color" id="prod-accent" name="backdrop_accent" value="#e50914" />
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="prod-featured" name="featured" />
+                  <span>Wyróżnij w banerze głównym Hero</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="prod-description">Opis fabuły *</label>
+            <textarea
+              id="prod-description"
+              name="description"
+              rows="3"
+              required
+              minlength="15"
+              maxlength="2000"
+              placeholder="Zarys fabuły prezentowany użytkownikom katalogu CineWave..."
+            ></textarea>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn btn-ghost" data-close-modal="add-production-modal">Anuluj</button>
+            <button type="submit" id="submit-production-btn" class="btn btn-primary">
+              Zapisz w API (HTTP POST)
+            </button>
+          </div>
+        </form>
+
+        <!-- Podgląd karty plakatu na żywo -->
+        <aside class="poster-preview-panel">
+          <span class="preview-label">Podgląd plakatu na żywo</span>
+          <div class="preview-card-wrap">
+            <img id="live-poster-preview" alt="Podgląd plakatu" src="" />
+          </div>
+          <p class="preview-hint">
+            Rekord przesłany żądaniem <code>POST /api/v1/productions</code> jest walidowany przez
+            <strong>Pydantic v2</strong> i trwale zapisywany przez warstwę <strong>Repository</strong>.
+          </p>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== MODAL 3: MONITOR API (GET/POST) & ARCHITEKTURA SEMESTR IV ======================== -->
+  <div id="api-monitor-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="monitor-modal-heading">
+    <div class="modal-window modal-lg">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow-badge emerald">ARCHITEKTURA DWUWARSTWOWA • FASTAPI + FRONTEND</span>
+          <h3 id="monitor-modal-heading">Monitor komunikacji HTTP oraz Plan na IV Semestr</h3>
+        </div>
+        <button type="button" class="modal-close-btn static" data-close-modal="api-monitor-modal" aria-label="Zamknij">✕</button>
+      </div>
+
+      <div class="monitor-tabs">
+        <button type="button" class="monitor-tab active" data-monitor-tab="logs">
+          Dziennik zapytań HTTP (GET / POST)
+        </button>
+        <button type="button" class="monitor-tab" data-monitor-tab="roadmap">
+          Fundament pod IV Semestr (SQL + JWT + Admin)
+        </button>
+      </div>
+
+      <div id="monitor-tab-logs" class="monitor-panel">
+        <div class="monitor-toolbar">
+          <div class="role-simulator">
+            <label for="demo-role-select">Symulator kontekstu sesji (nagłówek <code>X-Demo-Role</code> pod Sem. IV):</label>
+            <select id="demo-role-select">
+              <option value="guest">Gość (domyślny w Semestrze III)</option>
+              <option value="user">Zalogowany Użytkownik (podgląd Sem. IV)</option>
+              <option value="admin">Administrator (podgląd Sem. IV)</option>
+            </select>
+          </div>
+          <button type="button" id="ping-health-btn" class="btn btn-ghost btn-sm">Wyślij testowy GET /health</button>
+        </div>
+        <div id="api-logs-list" class="api-logs-list"></div>
+      </div>
+
+      <div id="monitor-tab-roadmap" class="monitor-panel hidden">
+        <div id="roadmap-content" class="roadmap-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kontener powiadomień Toast -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script>
+    // Pomocnik na wypadek bezpośredniego otwarcia pliku index.html z dysku (file://)
+    if (window.location.protocol === "file:") {
+      fetch("http://127.0.0.1:5500/", { mode: "no-cors" })
+        .then(function () {
+          window.location.replace("http://127.0.0.1:5500/");
+        })
+        .catch(function () {
+          var banner = document.getElementById("api-offline-banner");
+          if (banner) {
+            banner.classList.remove("hidden");
+            var h3 = banner.querySelector("h3");
+            var p = banner.querySelector("p");
+            if (h3) h3.textContent = "Otworzono plik index.html bezpośrednio z dysku (file://)";
+            if (p) {
+              p.innerHTML =
+                "Przeglądarki blokują moduły JavaScript ES6 w trybie <code>file://</code>. " +
+                "Kliknij dwukrotnie plik <strong>start_project.bat</strong> w głównym folderze <code>CineWave</code>, " +
+                "aby automatycznie uruchomić API i otworzyć stronę pod adresem <code>http://127.0.0.1:5500</code>.";
+            }
+          }
+        });
+    }
+  </script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

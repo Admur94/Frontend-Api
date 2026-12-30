@@ -1,0 +1,111 @@
+/* ==========================================================================
+   CineWave Frontend — Zmienne projektowe i tokeny kolorystyczne
+   Autor warstwy Frontend: Adam Muras (nr indeksu: 93289)
+   ========================================================================== */
+
+:root {
+  /* Tła kinowe (Obsidian Dark) */
+  --bg-base: #07080d;
+  --bg-elevated: #0e111a;
+  --bg-card: #131724;
+  --bg-card-hover: #191f30;
+  --bg-glass: rgba(14, 17, 26, 0.82);
+  --bg-input: #0b0e16;
+
+  /* Akcenty: Netflix Crimson + Filmweb Gold + API Emerald */
+  --accent-crimson: #e50914;
+  --accent-crimson-hover: #ff1f2c;
+  --accent-crimson-soft: rgba(229, 9, 20, 0.16);
+
+  --accent-gold: #f5c518;
+  --accent-gold-soft: rgba(245, 197, 24, 0.16);
+
+  --accent-emerald: #10b981;
+  --accent-emerald-soft: rgba(16, 185, 129, 0.15);
+
+  --accent-blue: #38bdf8;
+  --accent-blue-soft: rgba(56, 189, 248, 0.15);
+
+  /* Dynamiczny kolor światła Hero ustawiany z JS */
+  --hero-glow: #f59e0b;
+
+  /* Tekst */
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #8b98b1;
+
+  /* Obramowania i cienie */
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --shadow-card: 0 14px 34px rgba(0, 0, 0, 0.48);
+  --shadow-modal: 0 28px 80px rgba(0, 0, 0, 0.78);
+
+  /* Typografia */
+  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', Consolas, monospace;
+
+  /* Promienie i przejścia */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+  --transition-fast: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --transition-smooth: 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  line-height: 1.55;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background: rgba(255, 255, 255, 0.07);
+  padding: 0.15em 0.42em;
+  border-radius: 5px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.gold-text {
+  color: var(--accent-gold);
+}
+
+.emerald-text {
+  color: var(--accent-emerald);
+}
