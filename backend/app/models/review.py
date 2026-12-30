@@ -42,9 +42,11 @@ class ReviewCreate(BaseModel):
         description="Czy recenzja zdradza istotne elementy fabuły",
     )
 
-    @field_validator("author", "headline", "comment")
+    @field_validator("author", "headline", "comment", mode="before")
     @classmethod
     def strip_whitespace(cls, value: str) -> str:
+        if not isinstance(value, str):
+            return value
         cleaned = value.strip()
         if not cleaned:
             raise ValueError("Pole nie może składać się wyłącznie z białych znaków.")

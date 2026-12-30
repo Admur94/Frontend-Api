@@ -187,3 +187,36 @@ def test_post_create_production_accepts_valid_duration(
     assert res.status_code == 201
 
 
+def test_post_rejects_whitespace_padded_short_text_and_bad_poster(
+    test_client: TestClient,
+) -> None:
+    bad_desc = {
+        "title": "Test Spacje",
+        "original_title": "Test Spaces",
+        "media_type": "movie",
+        "year": 2024,
+        "director": "Jan Testowy",
+        "duration": "120 min",
+        "country": "Polska",
+        "age_rating": "16+",
+        "genres": ["Dramat"],
+        "description": " " * 15 + "a",
+    }
+    assert test_client.post("/api/v1/productions", json=bad_desc).status_code == 422
+
+    bad_poster = dict(bad_desc)
+    bad_poster["description"] = "Poprawny opis filmu o odpowiedniej długości znaków."
+    for invalid_url in ("abc", "javascript:alert(1)", "ftp://example.com/p.jpg"):
+        bad_poster["poster_url"] = invalid_url
+        assert test_client.post("/api/v1/productions", json=bad_poster).status_code == 422
+
+    bad_review = {
+        "author": "Tester",
+        "rating": 8,
+        "headline": "Dobra opinia",
+        "comment": " " * 10 + "a",
+        "has_spoiler": False,
+    }
+    assert test_client.post("/api/v1/productions/1670/reviews", json=bad_review).status_code == 422
+
+

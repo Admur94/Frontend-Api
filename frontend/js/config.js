@@ -56,6 +56,12 @@ export function getApiBaseUrl() {
 
 export function setCustomApiOrigin(newUrl) {
   const cleaned = normalizeOrigin(newUrl);
+  if (
+    cleaned &&
+    !(cleaned.startsWith("http://") || cleaned.startsWith("https://"))
+  ) {
+    throw new Error("Adres API musi zaczynać się od http:// lub https://.");
+  }
   try {
     if (!cleaned) {
       window.localStorage.removeItem(STORAGE_KEY_CUSTOM_API);

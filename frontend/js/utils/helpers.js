@@ -71,8 +71,14 @@ export function buildFallbackPosterDataUri({
 }
 
 export function resolvePosterUrl(production) {
-  if (production?.poster_url && production.poster_url.trim().length > 0) {
-    return production.poster_url.trim();
+  const raw = production?.poster_url?.trim() || "";
+  const lowered = raw.toLowerCase();
+  const isSafeUrl =
+    lowered.startsWith("https://") ||
+    lowered.startsWith("http://") ||
+    lowered.startsWith("assets/");
+  if (raw && isSafeUrl) {
+    return raw;
   }
   return buildFallbackPosterDataUri({
     title: production?.title,

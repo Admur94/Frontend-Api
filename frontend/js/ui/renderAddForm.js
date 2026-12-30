@@ -83,12 +83,31 @@ function validateDurationInput(rawValue, mediaType) {
   return "Dla filmu wpisz poprawny czas, np. „2 godz. 18 min”, „125 min” lub „2:18”.";
 }
 
+function validatePosterUrl(rawValue) {
+  const value = (rawValue || "").trim();
+  if (!value) return "";
+  const lowered = value.toLowerCase();
+  if (
+    lowered.startsWith("https://") ||
+    lowered.startsWith("http://") ||
+    lowered.startsWith("assets/")
+  ) {
+    return "";
+  }
+  return "URL plakatu musi zaczynać się od https://, http:// lub assets/ (albo zostaw pole puste).";
+}
+
 export function initAddProductionModal({ onProductionCreated }) {
   const genrePicker = document.getElementById("form-genre-picker");
   const form = document.getElementById("add-production-form");
   const fillDemoBtn = document.getElementById("fill-demo-production-btn");
   const typeSelect = document.getElementById("prod-type");
   const durationInput = document.getElementById("prod-duration");
+  const posterInput = document.getElementById("prod-poster");
+
+  posterInput?.addEventListener("input", () => {
+    posterInput.setCustomValidity(validatePosterUrl(posterInput.value));
+  });
 
   const syncDurationHint = () => {
     if (!durationInput || !typeSelect) return;
@@ -162,8 +181,10 @@ export function initAddProductionModal({ onProductionCreated }) {
       accent,
     });
 
-    if (customUrl) {
+    previewImg.onerror = null;
+    if (customUrl && !validatePosterUrl(customUrl)) {
       previewImg.onerror = () => {
+        previewImg.onerror = null;
         previewImg.src = generated;
       };
       previewImg.src = customUrl;
@@ -210,6 +231,7 @@ export function initAddProductionModal({ onProductionCreated }) {
     document.getElementById("prod-description").value = preset.description;
 
     selectedFormGenres = new Set(preset.genres);
+    if (posterInput) posterInput.setCustomValidity("");
     syncDurationHint();
     renderGenrePicker();
     updateLivePosterPreview();
@@ -228,6 +250,33 @@ export function initAddProductionModal({ onProductionCreated }) {
       }
       showToast(durationError, "error");
       return;
+    }
+
+    const posterVal = document.getElementById("prod-poster").value.trim();
+    const posterError = validatePosterUrl(posterVal);
+    if (posterError) {
+      if (posterInput) {
+        posterInput.setCustomValidity(posterError);
+        posterInput.reportValidity();
+      }
+      showToast(posterError, "error");
+      return;
+    }
+
+    const trimmedChecks = [
+      ["prod-title", 1, "Tytuł polski nie może składać się z samych spacji."],
+      ["prod-original-title", 1, "Tytuł oryginalny nie może składać się z samych spacji."],
+      ["prod-director", 2, "Pole reżyser / twórca wymaga minimum 2 znaków."],
+      ["prod-country", 2, "Pole kraj produkcji wymaga minimum 2 znaków."],
+      ["prod-description", 15, "Opis fabuły wymaga minimum 15 znaków (bez samych spacji)."],
+    ];
+    for (const [id, minLen, msg] of trimmedChecks) {
+      const el = document.getElementById(id);
+      if (el && el.value.trim().length < minLen) {
+        el.focus();
+        showToast(msg, "error");
+        return;
+      }
     }
 
     const submitBtn = document.getElementById("submit-production-btn");
@@ -265,6 +314,7 @@ export function initAddProductionModal({ onProductionCreated }) {
       document.getElementById("prod-country").value = "Polska / USA";
       document.getElementById("prod-accent").value = "#e50914";
       selectedFormGenres = new Set(["Sci-Fi", "Dramat"]);
+      if (posterInput) posterInput.setCustomValidity("");
       syncDurationHint();
       renderGenrePicker();
       updateLivePosterPreview();

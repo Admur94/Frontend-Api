@@ -317,7 +317,7 @@
           <div class="form-row three-cols">
             <div class="form-group">
               <label for="prod-director">Reżyser / Twórca *</label>
-              <input type="text" id="prod-director" name="director" required maxlength="120" placeholder="np. Denis Villeneuve" />
+              <input type="text" id="prod-director" name="director" required minlength="2" maxlength="120" placeholder="np. Denis Villeneuve" />
             </div>
             <div class="form-group">
               <label for="prod-duration">Czas trwania / Sezony *</label>
@@ -334,7 +334,7 @@
             </div>
             <div class="form-group">
               <label for="prod-country">Kraj produkcji *</label>
-              <input type="text" id="prod-country" name="country" required maxlength="80" value="Polska / USA" />
+              <input type="text" id="prod-country" name="country" required minlength="2" maxlength="80" value="Polska / USA" />
             </div>
           </div>
 
@@ -350,7 +350,7 @@
             </div>
             <div class="form-group">
               <label for="prod-poster">URL plakatu (opcjonalnie — pusty wygeneruje plakat)</label>
-              <input type="text" id="prod-poster" name="poster_url" placeholder="https://... lub zostaw puste" />
+              <input type="text" id="prod-poster" name="poster_url" maxlength="500" placeholder="https://... lub zostaw puste" title="Zostaw puste (automatyczny plakat) albo podaj adres zaczynający się od https://, http:// lub assets/." />
             </div>
           </div>
 

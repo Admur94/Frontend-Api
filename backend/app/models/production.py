@@ -88,12 +88,37 @@ class ProductionCreate(BaseModel):
     featured: bool = Field(default=False)
     trailer_quote: str = Field(default="", max_length=220)
 
-    @field_validator("title", "original_title", "director", "duration", "country", "description")
+    @field_validator(
+        "title", "original_title", "director", "duration", "country", "description", mode="before"
+    )
     @classmethod
     def clean_text(cls, value: str) -> str:
+        if not isinstance(value, str):
+            return value
         cleaned = value.strip()
         if not cleaned:
             raise ValueError("Pole tekstowe nie może być puste.")
+        return cleaned
+
+    @field_validator("poster_url", mode="before")
+    @classmethod
+    def clean_poster_url(cls, value: str) -> str:
+        if value is None:
+            return ""
+        if not isinstance(value, str):
+            return value
+        cleaned = value.strip()
+        if not cleaned:
+            return ""
+        lowered = cleaned.lower()
+        if not (
+            lowered.startswith("https://")
+            or lowered.startswith("http://")
+            or lowered.startswith("assets/")
+        ):
+            raise ValueError(
+                "URL plakatu musi zaczynać się od http://, https:// lub assets/ (albo pozostać pusty)."
+            )
         return cleaned
 
     @field_validator("genres")

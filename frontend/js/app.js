@@ -267,11 +267,15 @@ function handleConfigureApiOrigin() {
   );
   if (input === null) return;
 
-  const updated = setCustomApiOrigin(input);
-  cloudRetryAttempts = 0;
-  syncExternalApiLinks();
-  showToast(`Ustawiono adres serwera API: ${updated}`, "info");
-  bootstrapAllData();
+  try {
+    const updated = setCustomApiOrigin(input);
+    cloudRetryAttempts = 0;
+    syncExternalApiLinks();
+    showToast(`Ustawiono adres serwera API: ${updated}`, "info");
+    bootstrapAllData();
+  } catch (err) {
+    showToast(err.message, "error");
+  }
 }
 
 function bindEvents() {
@@ -300,10 +304,19 @@ function bindEvents() {
   document.getElementById("search-input")?.addEventListener("input", (e) => {
     store.searchQuery = e.target.value;
     if (store.activeView === "ranking") {
-      switchView("discover");
+      // Przełączamy widok bez natychmiastowego fetch, żeby nie wysyłać podwójnego zapytania
+      store.activeView = "discover";
+      store.selectedGenre = "all";
+      document.querySelectorAll(".nav-tab").forEach((tab) => {
+        tab.classList.toggle("active", tab.dataset.view === "discover");
+      });
+      document.getElementById("ranking-view")?.classList.add("hidden");
+      document.getElementById("catalog-view")?.classList.remove("hidden");
+      renderGenreChips(handleSelectGenre);
     }
     const showHero = store.activeView === "discover" && store.searchQuery.trim() === "";
     document.getElementById("hero-section")?.classList.toggle("hidden", !showHero);
+    document.getElementById("stats-strip-section")?.classList.toggle("hidden", !showHero);
 
     window.clearTimeout(searchTimer);
     searchTimer = window.setTimeout(() => {
