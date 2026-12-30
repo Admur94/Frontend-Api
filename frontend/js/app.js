@@ -222,6 +222,7 @@ async function handleToggleWatchlist(productionId) {
       onOpenDetails: handleOpenDetails,
       onToggleWatchlist: handleToggleWatchlist,
     });
+    renderGenreChips(handleSelectGenre);
     await loadFilteredCatalog();
   } catch (err) {
     showToast(`Błąd aktualizacji Mojej listy: ${err.message}`, "error");
@@ -236,6 +237,7 @@ async function handleSelectGenre(genreName) {
 
 function switchView(viewName) {
   store.activeView = viewName;
+  store.selectedGenre = "all";
 
   document.querySelectorAll(".nav-tab").forEach((tab) => {
     tab.classList.toggle("active", tab.dataset.view === viewName);
@@ -252,6 +254,7 @@ function switchView(viewName) {
   if (isRanking) {
     renderRankingList({ onOpenDetails: handleOpenDetails });
   } else {
+    renderGenreChips(handleSelectGenre);
     loadFilteredCatalog();
   }
 }
@@ -382,6 +385,18 @@ function bindEvents() {
         closeModal(overlay.id);
       }
     });
+  });
+
+  document.addEventListener("cinewave:clear-filters", () => {
+    store.selectedGenre = "all";
+    store.searchQuery = "";
+    const searchInput = document.getElementById("search-input");
+    if (searchInput) searchInput.value = "";
+    const showHero = store.activeView === "discover";
+    document.getElementById("hero-section")?.classList.toggle("hidden", !showHero);
+    document.getElementById("stats-strip-section")?.classList.toggle("hidden", !showHero);
+    renderGenreChips(handleSelectGenre);
+    loadFilteredCatalog();
   });
 
   window.addEventListener("keydown", (e) => {

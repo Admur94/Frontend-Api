@@ -31,7 +31,36 @@ export function renderGenreChips(onSelectGenre) {
   const container = document.getElementById("genre-chips");
   if (!container) return;
 
-  const totalCount = store.stats?.total_productions ?? store.productions.length;
+  // Wyliczamy liczby gatunków dla aktualnej zakładki (Filmy / Seriale / Moja lista / Wszystkie)
+  let scopedItems = store.allRankedProductions;
+  if (store.activeView === "movies") {
+    scopedItems = scopedItems.filter((p) => p.media_type === "movie");
+  } else if (store.activeView === "series") {
+    scopedItems = scopedItems.filter((p) => p.media_type === "series");
+  } else if (store.activeView === "watchlist") {
+    scopedItems = scopedItems.filter((p) => store.watchlistIds.has(p.id));
+  }
+
+  let genreItems;
+  if (store.activeView === "discover" && scopedItems.length === 0) {
+    genreItems = store.genres;
+  } else {
+    const counts = new Map();
+    scopedItems.forEach((item) => {
+      (item.genres || []).forEach((g) => {
+        counts.set(g, (counts.get(g) || 0) + 1);
+      });
+    });
+    genreItems = Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "pl"))
+      .map(([name, count]) => ({ name, count }));
+  }
+
+  const totalCount =
+    store.activeView === "discover" && scopedItems.length === 0
+      ? store.stats?.total_productions ?? store.productions.length
+      : scopedItems.length;
+
   const allChip = `
     <button
       type="button"
@@ -42,7 +71,7 @@ export function renderGenreChips(onSelectGenre) {
     </button>
   `;
 
-  const chipsHtml = store.genres
+  const chipsHtml = genreItems
     .map(
       (g) => `
       <button
@@ -82,18 +111,37 @@ export function renderCatalogGrid({ onOpenDetails, onToggleWatchlist, onOpenAddM
   }
 
   if (store.productions.length === 0) {
-    const emptyMessage =
-      store.activeView === "watchlist"
-        ? "Twoja lista obserwowanych jest obecnie pusta. Kliknij ikonę zakładki (+) na dowolnym plakacie!"
-        : "Brak produkcji spełniających wybrane kryteria wyszukiwania.";
+    const hasActiveFilters =
+      store.selectedGenre !== "all" || store.searchQuery.trim() !== "";
+    let emptyMessage = "Brak produkcji spełniających wybrane kryteria wyszukiwania.";
+    if (store.activeView === "watchlist") {
+      emptyMessage =
+        store.watchlistIds.size === 0
+          ? "Twoja lista obserwowanych jest obecnie pusta. Kliknij ikonę zakładki (+) na dowolnym plakacie!"
+          : "Żaden tytuł z Twojej listy nie pasuje do wpisanej frazy lub wybranego gatunku.";
+    }
     grid.innerHTML = `
       <div class="empty-state">
         <h3>Nic tu jeszcze nie ma</h3>
         <p>${escapeHtml(emptyMessage)}</p>
-        <button type="button" class="btn btn-primary" id="empty-add-btn">+ Dodaj nową produkcję (POST)</button>
+        <div style="display:flex;gap:0.6rem;justify-content:center;flex-wrap:wrap">
+          ${
+            hasActiveFilters
+              ? `<button type="button" class="btn btn-secondary" id="empty-clear-filters-btn">Wyczyść filtry</button>`
+              : ""
+          }
+          <button type="button" class="btn btn-primary" id="empty-add-btn">+ Dodaj nową produkcję (POST)</button>
+        </div>
       </div>
     `;
     document.getElementById("empty-add-btn")?.addEventListener("click", onOpenAddModal);
+    if (hasActiveFilters) {
+      document
+        .getElementById("empty-clear-filters-btn")
+        ?.addEventListener("click", () => {
+          document.dispatchEvent(new CustomEvent("cinewave:clear-filters"));
+        });
+    }
     return;
   }
 
