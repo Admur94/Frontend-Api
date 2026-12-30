@@ -1,0 +1,19 @@
+# ============================================================================
+# Konfiguracja automatycznego wdrożenia (Blueprint) dla Render.com — Plan FREE
+# Projekt: CineWave REST API (Zespół 2: Piotr Misiak 127054, Adam Muras 93289)
+# ============================================================================
+
+services:
+  - type: web
+    name: cinewave-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: CINEWAVE_STORAGE
+        value: "json"

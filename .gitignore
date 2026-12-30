@@ -1,0 +1,21 @@
+# Środowisko wirtualne Python
+.venv/
+venv/
+ENV/
+
+# Pliki tymczasowe Python i Pytest
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Pliki tymczasowe atomowego zapisu JSON oraz przyszła lokalna baza SQLite (Semestr IV)
+*.tmp
+*.db
+*.sqlite3
+
+# Ustawienia środowiskowe i edytorów
+.env
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
