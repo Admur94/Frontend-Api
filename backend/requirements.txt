@@ -1,0 +1,20 @@
+# ============================================================================
+# CineWave REST API — Zależności projektu (Semestr III)
+# Autor warstwy API: Piotr Misiak (nr albumu: 127054)
+# Współpraca (Frontend): Adam Muras (nr albumu: 93289)
+# ============================================================================
+
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+pydantic>=2.10.0
+httpx>=0.28.0
+pytest>=8.3.0
+
+# ============================================================================
+# Fundament pod Semestr IV (odkomentuj przy migracji na SQL + Auth JWT + Admin)
+# ============================================================================
+# sqlalchemy>=2.0.36
+# alembic>=1.14.0
+# pyjwt>=2.10.0
+# pwdlib[argon2]>=0.2.1
+# python-multipart>=0.0.18
