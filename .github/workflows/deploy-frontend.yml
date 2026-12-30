@@ -1,0 +1,41 @@
+# Zespół 2: Adam Muras (93289) & Piotr Misiak (127054)
+
+name: Deploy CineWave Frontend to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pobierz kod repozytorium
+        uses: actions/checkout@v4
+
+      - name: Konfiguracja GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Przygotuj paczkę warstwy Frontend (./frontend)
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "./frontend"
+
+      - name: Opublikuj stronę na GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
