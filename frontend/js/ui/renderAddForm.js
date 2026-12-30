@@ -14,10 +14,101 @@ import { showToast } from "./toast.js";
 let selectedFormGenres = new Set(["Sci-Fi", "Dramat"]);
 let demoPresetIndex = 0;
 
+const MOVIE_HOURS_MINUTES_RE = /^(\d{1,2})\s*(?:godz\.?|godzin[ay]?|h)(?:\s*(\d{1,2})\s*(?:min\.?|minut[ay]?|m))?$/i;
+const MOVIE_COLON_RE = /^(\d{1,2}):([0-5]\d)$/;
+const MOVIE_MINUTES_ONLY_RE = /^(\d{1,4})\s*(?:min\.?|minut[ay]?|m)$/i;
+const SERIES_SEASONS_RE = /^(\d{1,3})\s*sezon(?:y|ów|ow)?(?:\s*[,(]?\s*(\d{1,4})\s*(?:odc\.?|odcink(?:i|ów|ow)?)\s*\)?)?$/i;
+const SERIES_MINISERIES_RE = /^miniserial\s*\(\s*(\d{1,4})\s*(?:odc\.?|odcink(?:i|ów|ow)?)\s*\)$/i;
+const SERIES_EPISODES_ONLY_RE = /^(\d{1,4})\s*(?:odc\.?|odcink(?:i|ów|ow)?)$/i;
+
+function validateDurationInput(rawValue, mediaType) {
+  const value = (rawValue || "").trim();
+  if (!value) {
+    return "Podaj czas trwania (dla filmu) lub liczbę sezonów/odcinków (dla serialu).";
+  }
+
+  if (mediaType === "series") {
+    const seasonsMatch = value.match(SERIES_SEASONS_RE);
+    if (seasonsMatch) {
+      const seasons = Number(seasonsMatch[1]);
+      const episodes = seasonsMatch[2] !== undefined ? Number(seasonsMatch[2]) : null;
+      if (seasons >= 1 && (episodes === null || episodes >= 1)) {
+        return "";
+      }
+      return "Liczba sezonów i odcinków musi być większa od 0.";
+    }
+
+    const miniMatch = value.match(SERIES_MINISERIES_RE);
+    if (miniMatch && Number(miniMatch[1]) >= 1) return "";
+
+    const epMatch = value.match(SERIES_EPISODES_ONLY_RE);
+    if (epMatch && Number(epMatch[1]) >= 1) return "";
+
+    return "Dla serialu wpisz np. „2 sezony (16 odc.)”, „1 sezon”, „10 odc.” lub „Miniserial (5 odc.)”.";
+  }
+
+  const hmMatch = value.match(MOVIE_HOURS_MINUTES_RE);
+  if (hmMatch) {
+    const hours = Number(hmMatch[1]);
+    const minutes = hmMatch[2] !== undefined ? Number(hmMatch[2]) : 0;
+    if (hours > 24 || minutes > 59) {
+      return "Podaj poprawny czas (maks. 24 godz. i 59 min).";
+    }
+    if (hours === 0 && minutes === 0) {
+      return "Czas trwania filmu musi być większy niż 0 min.";
+    }
+    return "";
+  }
+
+  const colonMatch = value.match(MOVIE_COLON_RE);
+  if (colonMatch) {
+    const hours = Number(colonMatch[1]);
+    const minutes = Number(colonMatch[2]);
+    if (hours > 24) {
+      return "Podaj poprawny czas (maks. 24:59).";
+    }
+    if (hours === 0 && minutes === 0) {
+      return "Czas trwania filmu musi być większy niż 0 min.";
+    }
+    return "";
+  }
+
+  const minMatch = value.match(MOVIE_MINUTES_ONLY_RE);
+  if (minMatch) {
+    const minutes = Number(minMatch[1]);
+    if (minutes >= 1 && minutes <= 1440) return "";
+    return "Czas trwania w minutach musi mieścić się w zakresie 1–1440 min.";
+  }
+
+  return "Dla filmu wpisz poprawny czas, np. „2 godz. 18 min”, „125 min” lub „2:18”.";
+}
+
 export function initAddProductionModal({ onProductionCreated }) {
   const genrePicker = document.getElementById("form-genre-picker");
   const form = document.getElementById("add-production-form");
   const fillDemoBtn = document.getElementById("fill-demo-production-btn");
+  const typeSelect = document.getElementById("prod-type");
+  const durationInput = document.getElementById("prod-duration");
+
+  const syncDurationHint = () => {
+    if (!durationInput || !typeSelect) return;
+    durationInput.placeholder =
+      typeSelect.value === "series" ? "np. 2 sezony (16 odc.)" : "np. 2 godz. 18 min";
+    if (durationInput.value.trim()) {
+      durationInput.setCustomValidity(validateDurationInput(durationInput.value, typeSelect.value));
+    } else {
+      durationInput.setCustomValidity("");
+    }
+  };
+
+  durationInput?.addEventListener("input", () => {
+    const err = durationInput.value.trim()
+      ? validateDurationInput(durationInput.value, typeSelect?.value || "movie")
+      : "";
+    durationInput.setCustomValidity(err);
+  });
+  typeSelect?.addEventListener("change", syncDurationHint);
+  syncDurationHint();
 
   const renderGenrePicker = () => {
     if (!genrePicker) return;
@@ -119,6 +210,7 @@ export function initAddProductionModal({ onProductionCreated }) {
     document.getElementById("prod-description").value = preset.description;
 
     selectedFormGenres = new Set(preset.genres);
+    syncDurationHint();
     renderGenrePicker();
     updateLivePosterPreview();
     showToast(`Załadowano przykład: „${preset.title}” — kliknij Zapisz w API (HTTP POST)!`, "info");
@@ -126,6 +218,18 @@ export function initAddProductionModal({ onProductionCreated }) {
 
   form?.addEventListener("submit", async (event) => {
     event.preventDefault();
+    const mediaType = document.getElementById("prod-type").value;
+    const durationVal = document.getElementById("prod-duration").value.trim();
+    const durationError = validateDurationInput(durationVal, mediaType);
+    if (durationError) {
+      if (durationInput) {
+        durationInput.setCustomValidity(durationError);
+        durationInput.reportValidity();
+      }
+      showToast(durationError, "error");
+      return;
+    }
+
     const submitBtn = document.getElementById("submit-production-btn");
     submitBtn.disabled = true;
     submitBtn.textContent = "Wysyłanie HTTP POST...";
@@ -161,6 +265,7 @@ export function initAddProductionModal({ onProductionCreated }) {
       document.getElementById("prod-country").value = "Polska / USA";
       document.getElementById("prod-accent").value = "#e50914";
       selectedFormGenres = new Set(["Sci-Fi", "Dramat"]);
+      syncDurationHint();
       renderGenrePicker();
       updateLivePosterPreview();
 

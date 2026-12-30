@@ -126,3 +126,64 @@ def test_concurrent_cold_start_initialization(tmp_path: Path) -> None:
 
     assert all(count >= 14 for count in results)
 
+
+@pytest.mark.parametrize(
+    "media_type,invalid_duration",
+    [
+        ("movie", "abc"),
+        ("movie", "0 min"),
+        ("movie", "2 godz. 75 min"),
+        ("series", "abc"),
+        ("series", "0 sezonów"),
+        ("series", "2 godz. 15 min"),
+    ],
+)
+def test_post_create_production_rejects_invalid_duration(
+    test_client: TestClient, media_type: str, invalid_duration: str
+) -> None:
+    payload = {
+        "title": "Testowy Tytuł",
+        "original_title": "Test Title",
+        "media_type": media_type,
+        "year": 2024,
+        "director": "Jan Testowy",
+        "duration": invalid_duration,
+        "country": "Polska",
+        "age_rating": "16+",
+        "genres": ["Dramat"],
+        "description": "Opis testowej produkcji o wystarczającej długości znaków.",
+    }
+    res = test_client.post("/api/v1/productions", json=payload)
+    assert res.status_code == 422
+
+
+@pytest.mark.parametrize(
+    "media_type,valid_duration",
+    [
+        ("movie", "2 godz. 18 min"),
+        ("movie", "125 min"),
+        ("movie", "1:45"),
+        ("series", "2 sezony (16 odc.)"),
+        ("series", "1 sezon"),
+        ("series", "Miniserial (5 odc.)"),
+    ],
+)
+def test_post_create_production_accepts_valid_duration(
+    test_client: TestClient, media_type: str, valid_duration: str
+) -> None:
+    payload = {
+        "title": f"Testowy {media_type} {valid_duration}",
+        "original_title": "Test Title",
+        "media_type": media_type,
+        "year": 2024,
+        "director": "Jan Testowy",
+        "duration": valid_duration,
+        "country": "Polska",
+        "age_rating": "16+",
+        "genres": ["Dramat"],
+        "description": "Opis testowej produkcji o wystarczającej długości znaków.",
+    }
+    res = test_client.post("/api/v1/productions", json=payload)
+    assert res.status_code == 201
+
+

@@ -321,7 +321,16 @@
             </div>
             <div class="form-group">
               <label for="prod-duration">Czas trwania / Sezony *</label>
-              <input type="text" id="prod-duration" name="duration" required maxlength="60" placeholder="np. 2 godz. 18 min" />
+              <input
+                type="text"
+                id="prod-duration"
+                name="duration"
+                required
+                maxlength="60"
+                autocomplete="off"
+                placeholder="np. 2 godz. 18 min"
+                title="Dla filmu podaj np. „2 godz. 18 min”, „125 min” lub „2:18”. Dla serialu np. „2 sezony (16 odc.)”, „1 sezon” lub „Miniserial (5 odc.)”."
+              />
             </div>
             <div class="form-group">
               <label for="prod-country">Kraj produkcji *</label>

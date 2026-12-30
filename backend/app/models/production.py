@@ -2,12 +2,66 @@
 Modele filmów, seriali oraz statystyk katalogu platformy CineWave.
 """
 
+import re
 from typing import Literal, Optional
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from app.models.review import Review
 
 
 MediaType = Literal["movie", "series"]
+
+_MOVIE_HOURS_MINUTES_RE = re.compile(
+    r"^(\d{1,2})\s*(?:godz\.?|godzin[ay]?|h)(?:\s*(\d{1,2})\s*(?:min\.?|minut[ay]?|m))?$",
+    re.IGNORECASE,
+)
+_MOVIE_COLON_RE = re.compile(r"^(\d{1,2}):([0-5]\d)$")
+_MOVIE_MINUTES_ONLY_RE = re.compile(r"^(\d{1,4})\s*(?:min\.?|minut[ay]?|m)$", re.IGNORECASE)
+_SERIES_SEASONS_RE = re.compile(
+    r"^(\d{1,3})\s*sezon(?:y|ów|ow)?(?:\s*[,(]?\s*(\d{1,4})\s*(?:odc\.?|odcink(?:i|ów|ow)?)\s*\)?)?$",
+    re.IGNORECASE,
+)
+_SERIES_MINISERIES_RE = re.compile(
+    r"^miniserial\s*\(\s*(\d{1,4})\s*(?:odc\.?|odcink(?:i|ów|ow)?)\s*\)$",
+    re.IGNORECASE,
+)
+_SERIES_EPISODES_ONLY_RE = re.compile(
+    r"^(\d{1,4})\s*(?:odc\.?|odcink(?:i|ów|ow)?)$",
+    re.IGNORECASE,
+)
+
+
+def _is_valid_duration(value: str, media_type: MediaType) -> bool:
+    if media_type == "series":
+        seasons_match = _SERIES_SEASONS_RE.match(value)
+        if seasons_match:
+            seasons = int(seasons_match.group(1))
+            episodes_raw = seasons_match.group(2)
+            episodes = int(episodes_raw) if episodes_raw is not None else None
+            return seasons >= 1 and (episodes is None or episodes >= 1)
+        mini_match = _SERIES_MINISERIES_RE.match(value)
+        if mini_match:
+            return int(mini_match.group(1)) >= 1
+        ep_match = _SERIES_EPISODES_ONLY_RE.match(value)
+        return bool(ep_match and int(ep_match.group(1)) >= 1)
+
+    hm_match = _MOVIE_HOURS_MINUTES_RE.match(value)
+    if hm_match:
+        hours = int(hm_match.group(1))
+        minutes = int(hm_match.group(2)) if hm_match.group(2) is not None else 0
+        return hours <= 24 and minutes <= 59 and (hours > 0 or minutes > 0)
+
+    colon_match = _MOVIE_COLON_RE.match(value)
+    if colon_match:
+        hours = int(colon_match.group(1))
+        minutes = int(colon_match.group(2))
+        return hours <= 24 and (hours > 0 or minutes > 0)
+
+    min_match = _MOVIE_MINUTES_ONLY_RE.match(value)
+    if min_match:
+        minutes = int(min_match.group(1))
+        return 1 <= minutes <= 1440
+
+    return False
 
 
 class ProductionCreate(BaseModel):
@@ -49,6 +103,20 @@ class ProductionCreate(BaseModel):
         if not cleaned:
             raise ValueError("Należy wybrać co najmniej jeden gatunek.")
         return list(dict.fromkeys(cleaned))
+
+    @model_validator(mode="after")
+    def validate_duration_format(self) -> "ProductionCreate":
+        if not _is_valid_duration(self.duration, self.media_type):
+            if self.media_type == "series":
+                raise ValueError(
+                    "Niepoprawny format czasu/sezonów dla serialu. "
+                    "Wpisz np. „2 sezony (16 odc.)”, „1 sezon”, „10 odc.” lub „Miniserial (5 odc.)”."
+                )
+            raise ValueError(
+                "Niepoprawny format czasu trwania dla filmu. "
+                "Wpisz np. „2 godz. 18 min”, „125 min” lub „2:18”."
+            )
+        return self
 
 
 class ProductionSummary(BaseModel):
